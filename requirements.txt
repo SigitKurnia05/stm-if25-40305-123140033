@@ -1,0 +1,11 @@
+# Kebutuhan Tugas 2 - Analisis Sinyal Suara & Noise Statis
+# IF25-40305 Sistem Teknologi Multimedia
+
+numpy>=2.0          # operasi array & transformasi Fourier
+scipy>=1.14         # resample_poly, filter Butterworth, sinyal uji chirp
+matplotlib>=3.9     # seluruh visualisasi
+librosa>=0.10       # pemuatan audio, STFT, skala Mel
+soundfile>=0.12     # membaca/menulis berkas WAV
+jupyterlab>=4.0     # menjalankan notebook
+ipykernel>=6.0      # kernel Python untuk Jupyter
+ipywidgets>=8.0     # pemutar audio (ipd.Audio) di dalam notebook

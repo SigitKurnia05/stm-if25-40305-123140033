@@ -9,3 +9,8 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Folder penampung sementara: rekaman mentah dari ponsel (m4a/mp3/aac)
+# sebelum dikonversi. Isinya tidak pernah ikut di-commit; hasil konversi
+# yang berformat .wav diletakkan langsung di folder tugas.
+_inbox/

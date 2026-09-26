@@ -1,0 +1,11 @@
+# Checkpoint otomatis Jupyter
+.ipynb_checkpoints/
+
+# Cache Python
+__pycache__/
+*.py[cod]
+
+# Berkas sistem operasi
+Thumbs.db
+desktop.ini
+.DS_Store

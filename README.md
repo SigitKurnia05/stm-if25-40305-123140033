@@ -14,6 +14,7 @@ Program Studi Teknik Informatika, Institut Teknologi Sumatera.
 | Pertemuan | Tugas | Direktori |
 |---|---|---|
 | 03 | Analisis Sinyal Suara & Noise Statis | [`02_audio_noise_statis/`](02_audio_noise_statis/) |
+| 12 | Respiratory Tracking dari Gerak Bahu | [`03_respiratory_tracking/`](03_respiratory_tracking/) |
 
 ## Struktur Repositori
 
@@ -22,13 +23,20 @@ stm-if25-40305-123140033/
 ├── README.md
 ├── requirements.txt                     # Paket Python yang dipakai
 ├── .gitignore
-└── 02_audio_noise_statis/
-    ├── tugas_audio_noise_statis.ipynb
-    ├── tugas_02_audio_noise_statis_123140033.pdf
-    ├── audio_original.wav
-    ├── audio_downsampled_naive.wav
-    ├── audio_downsampled_clean.wav
-    └── README.md
+├── 02_audio_noise_statis/
+│   ├── tugas_audio_noise_statis.ipynb
+│   ├── tugas_02_audio_noise_statis_123140033.pdf
+│   ├── audio_original.wav
+│   ├── audio_downsampled_naive.wav
+│   ├── audio_downsampled_clean.wav
+│   └── README.md
+└── 03_respiratory_tracking/
+    ├── index.html
+    ├── README.md
+    ├── css/
+    ├── js/
+    ├── vendor/
+    └── img/
 ```
 
 ## Cara Menjalankan

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Respiratory Tracking — STM IF25-40305</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%2316B6C5' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4v10'/%3E%3Cpath d='M14 9.5c-3 0-5.4 1.5-6.7 4.3L5 19.3c-.7 1.7.6 3.7 2.5 3.7h3.2a2.3 2.3 0 0 0 2.3-2.3v-6'/%3E%3Cpath d='M14 9.5c3 0 5.4 1.5 6.7 4.3l2.3 5.5c.7 1.7-.6 3.7-2.5 3.7h-3.2a2.3 2.3 0 0 1-2.3-2.3v-6'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 4v10" />
+            <path d="M14 9.5c-3 0-5.4 1.5-6.7 4.3L5 19.3c-.7 1.7.6 3.7 2.5 3.7h3.2a2.3 2.3 0 0 0 2.3-2.3v-6" />
+            <path d="M14 9.5c3 0 5.4 1.5 6.7 4.3l2.3 5.5c.7 1.7-.6 3.7-2.5 3.7h-3.2a2.3 2.3 0 0 1-2.3-2.3v-6" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Respiratory Tracking</h1>
+          <p class="brand-sub">Pelacakan Laju Napas dari Gerak Bahu</p>
+        </div>
+        <span class="header-divider" aria-hidden="true"></span>
+        <span class="course-meta">IF25-40305 Sistem Teknologi Multimedia | Tugas 3 | 123140033</span>
+      </div>
+
+      <div class="header-meta">
+        <span class="meta-pill meta-local">
+          <span class="meta-dot" aria-hidden="true"></span>
+          100% Lokal di Browser
+        </span>
+        <span class="meta-pill meta-fps mono" id="header-fps">FPS: —</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Desktop 2 Kolom (55:45) -->
+  <main class="workspace">
+    <!-- Kolom Kiri (55%): Camera Workspace + Pemandu Napas -->
+    <section class="col-left" aria-label="Area kamera dan kontrol pelacakan">
+      <div class="surface dashboard-panel camera-card">
+        <div class="card-head">
+          <div class="section-title">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+              <circle cx="12" cy="13" r="3" />
+            </svg>
+            <h2>Kamera</h2>
+          </div>
+
+          <label class="check-control" for="chk-mirror">
+            <input type="checkbox" id="chk-mirror" checked />
+            <span>Mirror</span>
+          </label>
+        </div>
+
+        <!-- Viewport Video (full-width cover + overlay tersinkron) -->
+        <div class="video-stage" id="video-stage">
+          <video id="video" playsinline autoplay muted></video>
+          <canvas id="overlay"></canvas>
+
+          <!-- Empty State saat kamera belum aktif -->
+          <div class="video-empty" id="video-empty" data-state="idle" aria-hidden="false">
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M29 10h-10l-4 5H9a4 4 0 0 0-4 4v15a4 4 0 0 0 4 4h30a4 4 0 0 0 4-4V19a4 4 0 0 0-4-4h-6l-4-5z" />
+                <circle cx="24" cy="26" r="6" />
+              </svg>
+            </div>
+            <p class="empty-title" id="empty-title">Kamera belum aktif</p>
+            <p class="empty-desc" id="empty-desc">Klik <strong>Mulai Kamera</strong> untuk memulai pelacakan gerak bahu secara langsung di browser.</p>
+          </div>
+
+          <!-- Status subtle di atas video -->
+          <div class="hud-pill" id="hud-mode" data-state="idle">
+            <span class="hud-dot" aria-hidden="true"></span>
+            <span id="hud-mode-text">Standby</span>
+          </div>
+        </div>
+
+        <!-- Status stabilitas tracking & progress -->
+        <div class="system-status">
+          <div class="status-line">
+            <span id="status-dot" class="status-dot"></span>
+            <span id="status-text" aria-live="polite">Memuat MediaPipe Pose &amp; OpenCV.js…</span>
+          </div>
+          <div class="progress-track" id="progress-wrap" hidden>
+            <div class="progress-fill" id="progress-bar"></div>
+          </div>
+        </div>
+
+        <!-- Method Selector: Metode A vs Metode B -->
+        <div class="method-selector" role="group" aria-label="Pilih metode tracking">
+          <button id="btn-classical" class="method-option active" type="button" aria-pressed="true">
+            <svg class="method-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="4" width="16" height="16" rx="2.5" stroke-dasharray="3 2" />
+              <circle cx="9.5" cy="10" r="1.4" fill="currentColor" />
+              <circle cx="14.5" cy="10" r="1.4" fill="currentColor" />
+              <circle cx="12" cy="14.5" r="1.4" fill="currentColor" />
+            </svg>
+            <span class="method-copy">
+              <span class="method-title">Metode A</span>
+              <span class="method-desc">LK Optical Flow</span>
+            </span>
+          </button>
+
+          <button id="btn-pose" class="method-option" type="button" aria-pressed="false">
+            <svg class="method-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="5.5" r="2.2" />
+              <circle cx="6.5" cy="13.5" r="2" />
+              <circle cx="17.5" cy="13.5" r="2" />
+              <path d="M8.5 13.5h7" stroke-dasharray="2.2 2" />
+              <path d="M12 8v5.5" />
+            </svg>
+            <span class="method-copy">
+              <span class="method-title">Metode B</span>
+              <span class="method-desc">MediaPipe Pose (#11 &amp; #12)</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- Primary & Secondary Actions -->
+        <div class="action-bar">
+          <button id="btn-start" class="btn-primary" type="button" disabled>
+            <svg class="btn-icon" id="btn-start-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="7 5 19 12 7 19 7 5" />
+            </svg>
+            <span id="btn-start-label">Mulai Kamera</span>
+          </button>
+
+          <button id="btn-reset-roi" class="btn-secondary" type="button" disabled>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span>Reset ROI</span>
+          </button>
+
+          <button id="btn-reset-signal" class="btn-secondary" type="button" disabled>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+            </svg>
+            <span>Reset Sinyal</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Widget Pemandu Napas -->
+      <div class="surface dashboard-panel pacer-card">
+        <div class="pacer-head">
+          <div class="section-title">
+            <svg class="icon-md icon-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
+              <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
+              <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
+            </svg>
+            <h2>Pemandu Napas <span class="muted-tag">(Opsional)</span></h2>
+          </div>
+
+          <div class="pacer-controls">
+            <div class="pacer-targets" id="pacer-targets" role="group" aria-label="Pilih target napas per menit" aria-hidden="true">
+              <button class="target-btn mono" data-bpm="10" type="button" disabled>10</button>
+              <button class="target-btn mono active" data-bpm="15" type="button" disabled>15</button>
+              <button class="target-btn mono" data-bpm="24" type="button" disabled>24</button>
+            </div>
+            <label class="switch" aria-label="Aktifkan pemandu napas">
+              <input type="checkbox" id="chk-pacer" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="pacer-collapse" id="pacer-visual" aria-hidden="true">
+          <div class="pacer-collapse-inner">
+            <div class="pacer-body" id="pacer-body" data-phase="inhale">
+              <div class="pacer-row">
+                <div class="pacer-orb-wrap" aria-hidden="true">
+                  <span class="pacer-orb-halo" id="pacer-halo"></span>
+                  <span class="pacer-orb" id="pacer-orb"></span>
+                </div>
+                <div class="pacer-copy">
+                  <div class="pacer-phase-line">
+                    <strong id="pacer-cue">Tarik Napas</strong>
+                    <span id="pacer-countdown" class="pacer-countdown mono">2,0 dtk</span>
+                  </div>
+                  <span id="pacer-target" class="mono">Target: 15 bpm · 4,0 dtk/siklus</span>
+                </div>
+              </div>
+              <div class="pacer-track" id="pacer-track" role="progressbar" aria-label="Progres fase napas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="pacer-fill" id="pacer-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kolom Kanan (45%): Two Metric Cards -> Signal Chart -> Quick Instructions -->
+    <section class="col-right" aria-label="Analisis respirasi dan grafik sinyal">
+      <!-- Baris 1: Dua Metric Cards Terpisah -->
+      <div class="metrics-row">
+        <!-- Card 1: Laju Napas Setelah Preprocessing -->
+        <article class="surface dashboard-panel metric-card metric-primary">
+          <div class="metric-top">
+            <span class="icon-chip" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+              </svg>
+            </span>
+            <div class="metric-title-wrap">
+              <h2>Laju Napas <span class="metric-sub">(Sesudah Preprocessing)</span></h2>
+            </div>
+          </div>
+
+          <div class="metric-value-line">
+            <span id="bpm-value" class="bpm-number">—</span>
+            <span id="bpm-unit" class="bpm-unit">napas / menit</span>
+          </div>
+
+          <div class="metric-status-row">
+            <span class="state-label" id="quality-badge">Menunggu</span>
+            <span class="metric-note" id="bpm-note">Belum ada data</span>
+          </div>
+
+          <div class="metric-footer">
+            <span>FFT <strong class="mono" id="fft-bpm">—</strong></span>
+            <span>Peak <strong class="mono" id="peak-bpm">—</strong></span>
+            <span>SNR <strong class="mono" id="snr-value">—</strong></span>
+          </div>
+        </article>
+
+        <!-- Card 2: Tanpa Preprocessing (Mentah) -->
+        <article class="surface dashboard-panel metric-card metric-raw">
+          <div class="metric-top">
+            <span class="icon-chip icon-chip-neutral" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+              </svg>
+            </span>
+            <div class="metric-title-wrap">
+              <h2>Tanpa Preprocessing <span class="metric-sub">(Mentah)</span></h2>
+            </div>
+          </div>
+
+          <div class="metric-value-line">
+            <span id="raw-bpm-value" class="bpm-number bpm-number-raw">—</span>
+            <span class="bpm-unit">napas / menit</span>
+          </div>
+
+          <div class="metric-status-row">
+            <span class="metric-note">Pembanding langsung sebelum filter</span>
+          </div>
+
+          <div class="metric-footer">
+            <span>Peak mentah <strong class="mono" id="raw-peak-bpm">—</strong></span>
+            <span id="motion-label">Gerak <strong class="mono">—</strong></span>
+          </div>
+        </article>
+      </div>
+
+      <!-- Baris 2: Grafik Sinyal Napas -->
+      <article class="surface dashboard-panel chart-card">
+        <div class="card-head">
+          <div class="section-title">
+            <svg class="icon-md icon-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 3v18h18" />
+              <path d="M7 14c1.6-4.5 3.2-4.5 4.8 0s3.2 4.5 4.8 0 2.5-3 3.4-1" />
+            </svg>
+            <h2>Sinyal Napas <span class="muted-tag">(30 detik terakhir)</span></h2>
+          </div>
+
+          <label class="check-control" for="chk-show-raw">
+            <input type="checkbox" id="chk-show-raw" checked />
+            <span>Tampilkan sebelum filter</span>
+          </label>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="chart"></canvas>
+        </div>
+
+        <div class="chart-footer">
+          <div class="chart-legend">
+            <span class="legend-item"><i class="swatch swatch-proc"></i> Setelah Filter</span>
+            <span class="legend-item" id="legend-raw"><i class="swatch swatch-raw"></i> Sebelum Filter</span>
+            <span class="legend-item"><i class="swatch swatch-peak"></i> Puncak</span>
+          </div>
+
+          <div class="export-actions">
+            <button id="btn-export-png" class="btn-export" type="button" disabled>
+              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+              <span>Unduh PNG</span>
+            </button>
+            <button id="btn-export-csv" class="btn-export" type="button" disabled>
+              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>Unduh CSV</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Baris 3: Petunjuk Singkat -->
+      <article class="surface dashboard-panel guide-card">
+        <div class="guide-head">
+          <svg class="icon-md icon-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
+          </svg>
+          <h2>Petunjuk Singkat</h2>
+        </div>
+
+        <ol class="guide-steps">
+          <li class="guide-step">
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="5.5" r="2.5" />
+                <path d="M12 9.5v7.5" />
+                <path d="M8.5 17h7" />
+              </svg>
+            </span>
+            <span>Duduk tegak dengan nyaman</span>
+          </li>
+          <li class="guide-chevron" aria-hidden="true">›</li>
+          <li class="guide-step">
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14" />
+                <polyline points="9 8 5 12 9 16" />
+                <polyline points="15 8 19 12 15 16" />
+              </svg>
+            </span>
+            <span>Jaga jarak 60–90 cm</span>
+          </li>
+          <li class="guide-chevron" aria-hidden="true">›</li>
+          <li class="guide-step">
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="3" />
+                <path d="M5 20c1.4-4 4-6 7-6s5.6 2 7 6" />
+              </svg>
+            </span>
+            <span>Pastikan kedua bahu terlihat</span>
+          </li>
+          <li class="guide-chevron" aria-hidden="true">›</li>
+          <li class="guide-step">
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <line x1="5.6" y1="5.6" x2="18.4" y2="18.4" />
+              </svg>
+            </span>
+            <span>Hindari gerakan berlebihan</span>
+          </li>
+        </ol>
+      </article>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Seluruh pemrosesan OpenCV.js &amp; MediaPipe Pose berjalan lokal di browser Anda. Video webcam tidak pernah disimpan atau dikirim ke server.</p>
+  </footer>
+
+  <!-- Aplikasi (memuat MediaPipe & OpenCV.js secara berurutan agar global Module tidak bentrok) -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

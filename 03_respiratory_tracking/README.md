@@ -6,10 +6,6 @@ Sigit Kurnia Hartawan (123140033)
 [![Demo App](https://img.shields.io/badge/Demo%20App-Buka%20di%20Browser-2ea44f?style=for-the-badge&logo=googlechrome&logoColor=white)](https://sigitkurnia05.github.io/stm-if25-40305-123140033/03_respiratory_tracking/)
 [![Video Demo](https://img.shields.io/badge/Video%20Demo-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/5dKeNWW0W2E)
 
-[![Video demo respiratory tracking](https://img.youtube.com/vi/5dKeNWW0W2E/maxresdefault.jpg)](https://youtu.be/5dKeNWW0W2E)
-
-_Klik gambar di atas untuk memutar video demo di YouTube._
-
 Aplikasi ini membaca webcam secara langsung di browser, melacak naik-turunnya bahu saat bernapas, lalu menghitung laju napas dalam napas per menit (bpm). Ada dua metode pelacakan yang bisa dipilih lewat tombol di app:
 
 - Metode A (klasik): Lucas-Kanade optical flow di dalam ROI bahu, memakai OpenCV.js.

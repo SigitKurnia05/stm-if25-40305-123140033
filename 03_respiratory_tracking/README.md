@@ -1,194 +1,212 @@
-<div align="center">
-
 # Respiratory Tracking dari Gerak Bahu
 
-**Tugas 3 | IF25-40305 Sistem Teknologi Multimedia**
+Tugas 3, IF25-40305 Sistem Teknologi Multimedia<br>
+Sigit Kurnia Hartawan (123140033)
 
-![JavaScript](https://img.shields.io/badge/JavaScript-ES6-F7DF1E?logo=javascript&logoColor=172B3A)
-![OpenCV.js](https://img.shields.io/badge/OpenCV.js-4.x-5C3EE8?logo=opencv&logoColor=white)
-![MediaPipe](https://img.shields.io/badge/MediaPipe-Pose-0097A7?logo=google&logoColor=white)
-[![Deploy](https://img.shields.io/badge/deploy-GitHub%20Pages-181717?logo=github&logoColor=white)](https://sigitkurnia05.github.io/stm-if25-40305-123140033/03_respiratory_tracking/)
+[![Demo App](https://img.shields.io/badge/Demo%20App-Buka%20di%20Browser-2ea44f?style=for-the-badge&logo=googlechrome&logoColor=white)](https://sigitkurnia05.github.io/stm-if25-40305-123140033/03_respiratory_tracking/)
+[![Video Demo](https://img.shields.io/badge/Video%20Demo-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/5dKeNWW0W2E)
 
-**[Coba Aplikasi](https://sigitkurnia05.github.io/stm-if25-40305-123140033/03_respiratory_tracking/)** | **[Rancangan Pipeline](#2-rancangan-pipeline)** | **[Hasil Uji](#5-hasil-uji-mandiri-webcam-live-1-menit)**
+[![Video demo respiratory tracking](https://img.youtube.com/vi/5dKeNWW0W2E/maxresdefault.jpg)](https://youtu.be/5dKeNWW0W2E)
 
-</div>
+_Klik gambar di atas untuk memutar video demo di YouTube._
 
-Aplikasi webcam berbasis browser untuk memantau laju napas (napas per menit / BPM) dari naik-turunnya bahu secara langsung. Aplikasi ini membandingkan dua metode pelacakan, yaitu **Metode A (Klasik, Lucas-Kanade Optical Flow)** dan **Metode B (Pose, MediaPipe Pose Landmarker)**, dengan pipeline pengolahan sinyal yang sama supaya hasilnya bisa dibandingkan secara adil.
+Aplikasi ini membaca webcam secara langsung di browser, melacak naik-turunnya bahu saat bernapas, lalu menghitung laju napas dalam napas per menit (bpm). Ada dua metode pelacakan yang bisa dipilih lewat tombol di app:
 
-- **URL App (GitHub Pages)**: https://sigitkurnia05.github.io/stm-if25-40305-123140033/03_respiratory_tracking/
-- **Video Demo (1-3 menit)**: `[nyusul]`
+- Metode A (klasik): Lucas-Kanade optical flow di dalam ROI bahu, memakai OpenCV.js.
+- Metode B (pose): titik bahu #11 dan #12 dari MediaPipe Pose Landmarker.
+
+Kedua metode menghasilkan sinyal dengan format yang sama, lalu masuk ke pipeline preprocessing dan estimasi yang sama. Dengan begitu perbandingan keduanya adil.
 
 ---
 
 ## 1. Cara Pakai
 
-1. Buka alamat aplikasi lewat browser (Chrome atau Edge melalui HTTPS atau `localhost`), klik **Mulai Kamera**, lalu izinkan akses webcam.
-2. Duduk tegak dengan jarak sekitar **60-90 cm** dari kamera, pencahayaan dari depan, dan pastikan **kedua bahu terlihat jelas** di layar.
-3. Pilih metode yang ingin dicoba:
-   - **Metode A (Klasik, LK Optical Flow)**: geser kotak biru di area video untuk menempatkan ROI tepat di bagian bahu, atau pakai kotak bawaan / tombol **Reset ROI**.
-   - **Metode B (Pose, MediaPipe)**: otomatis melacak titik bahu kiri (`#11`) dan kanan (`#12`) tanpa perlu atur ROI.
-4. Bernapas biasa dan usahakan badan tidak banyak bergerak. Estimasi awal muncul setelah **15 detik**, lalu stabil pada jendela penuh **30 detik**.
-5. Hasil bisa dibandingkan langsung antara kartu **Sesudah Preprocessing** dan **Tanpa Preprocessing (Mentah)** beserta grafik sinyalnya. Jika ingin latihan ritme saat pengujian, fitur **Pemandu Napas** (`10 / 15 / 24 bpm`) bisa diaktifkan, dan grafik/data sinyal bisa disimpan lewat **Unduh PNG / CSV**.
+1. Buka link app di Chrome atau Edge, klik **Mulai Kamera**, lalu izinkan akses webcam.
+2. Duduk tegak sekitar 60–90 cm dari kamera. Usahakan cahaya datang dari depan dan kedua bahu kelihatan di layar.
+3. Pilih metode:
+   - Metode A: geser kotak biru supaya pas di tepi bahu. Kalau berantakan, tekan **Reset ROI** untuk kembali ke kotak bawaan.
+   - Metode B: tidak perlu mengatur apa pun, titik bahu langsung terdeteksi.
+4. Bernapas seperti biasa dan jangan banyak bergerak. Angka pertama muncul setelah 15 detik dan stabil setelah jendela penuh 30 detik. Sebelum itu app menampilkan status "Mengumpulkan data".
+5. Kartu **Sesudah Preprocessing** dan **Tanpa Preprocessing (Mentah)** bisa dibandingkan langsung, begitu juga grafik sinyalnya. Untuk latihan ritme ada **Pemandu Napas** (10 / 15 / 24 bpm). Grafik dan data sinyal bisa disimpan lewat tombol **Unduh PNG / CSV**.
 
 ---
 
 ## 2. Rancangan Pipeline
 
-Semua proses berjalan langsung di browser tanpa mengirim video ke server. Baik Metode A maupun Metode B dibuat menghasilkan format data yang sama `{ y, ok, points }`, sehingga tahap preprocessing sampai perhitungan BPM di belakangnya berjalan identik.
+Semua proses berjalan di browser dan video tidak dikirim ke server. Metode A dan B sama-sama mengeluarkan data `{ y, ok, points }`, jadi tahap setelahnya (preprocessing sampai hitung bpm) persis sama untuk kedua metode.
 
 ![Diagram rancangan pipeline respiratory tracking](img/rancangan_pipeline.png)
 
-### Alasan Tiap Langkah dan Efek Jika Dihilangkan
+### Alasan tiap langkah dan akibatnya kalau dibuang
 
-| Tahap | Fungsi dan Alasan Dipakai | Efek Jika Langkah Ini Dibuang |
+| Tahap | Fungsi dan alasan | Kalau dibuang |
 |---|---|---|
-| **Grayscale + CLAHE** (Metode A) | Meratakan kontras lokal di dalam ROI bahu sebelum mencari titik sudut supaya tetap kebaca meski cahaya berubah atau baju gelap. | Saat cahaya agak redup atau berubah, kontras tepi bahu melemah sehingga `goodFeaturesToTrack` kesulitan dapat titik dan optical flow sering putus. |
-| **Forward-Backward Check + Median `dy`** (Metode A) | Titik dilacak maju (`prev` ke `curr`) lalu dibalik (`curr` ke `prev`). Titik dengan selisih posisi > 2,5 px dibuang, lalu diambil nilai tengah (median) dari `dy`. | Titik nyasar di latar belakang atau bayangan akan menarik nilai rata-rata dan menimbulkan lonjakan palsu pada sinyal `y(t)`. |
-| **Cumulative Sum `dy` + Redeteksi Berkala** (Metode A) | Titik fitur disegarkan ulang tiap 30 frame atau saat jumlah titik valid terlalu sedikit. Karena `accumY` menjumlahkan perubahan `delta-y` antar-frame dari titik yang sama, sinyal tetap nyambung saat redeteksi. | Kalau langsung mengambil rata-rata posisi absolut `y`, grafik akan melompat setiap kali titik dideteksi ulang dan merusak hasil FFT. |
-| **Normalisasi Lebar Bahu EMA** (Metode B) | Menghitung `(y0 - yMid) / smoothWidth` dengan lebar bahu yang dihaluskan EMA (`alpha = 0,05`) supaya skala sinyal tidak berubah saat jarak ke kamera berubah. | Tanpa normalisasi, duduk terlalu dekat atau jauh mengubah amplitudo sinyal. Kalau dibagi lebar bahu mentah tiap frame, getaran horizontal landmark malah ikut masuk ke sinyal vertikal. |
-| **1. Time-Binning 10 Hz (`0,1 s`)** | Merata-ratakan sampel berdasarkan timestamp asli ke grid tetap 10 Hz, sekaligus mengisi bin kosong lewat interpolasi linear. | FPS webcam bisa naik-turun (misal 15-30 fps). Kalau filter dan FFT dihitung pakai indeks frame, pembacaan frekuensi napas jadi meleset. |
-| **2. Spike Clamping berbasis MAD** | Membatasi lonjakan mendadak antar-sampel yang melewati `4,5 x robustSigma` (`1,4826 x MAD`) sambil menghitung persentase gerak (`motionRatio`). | Gerakan bahu tiba-tiba atau badan goyang menghasilkan puncak besar yang menutupi gelombang napas dan merusak spektrum. |
-| **3. Linear Detrend** | Menghapus kemiringan garis lurus akibat badan perlahan condong atau akumulasi drift pada Metode A sebelum difilter. | Offset DC dan kemiringan besar menimbulkan efek tepi saat difilter dan membuat komponen frekuensi rendah mendominasi spektrum. |
-| **4. Zero-Phase Band-pass `filtfilt` (0,1-0,7 Hz)** | Filter Butterworth orde 2 yang dijalankan maju lalu mundur dengan odd-reflection padding di rentang napas manusia (6-42 napas/menit). | Tanpa band-pass, drift lambat (< 0,1 Hz) dan getaran cepat (> 0,7 Hz) mengacaukan angka BPM. Jika filter hanya dijalankan searah, transien awal panjang dan fase puncak ikut bergeser. |
-| **5. Centered Moving Average `0,5 s`** | Perataan simetris ringan (5 sampel) untuk menghaluskan riak kecil sisa di dalam pita napas tanpa menggeser letak puncak. | Riak kecil di puncak gelombang napas pelan bisa terbaca sebagai dua puncak yang berdekatan. |
-| **6. FFT (Hann + Zero-pad 512 + Parabolic) + Peak Counting** | Jendela Hann mengurangi kebocoran spektrum, zero-padding 512 dan interpolasi parabola memperhalus resolusi frekuensi, lalu dicek silang dengan hitung puncak berjarak minimal `1,4 s`. | Tanpa zero-padding dan interpolasi parabola, resolusi FFT terlalu kasar (~2 bpm per bin). Tanpa jarak minimal antar-puncak, noise cepat mudah ikut terhitung. |
-| **7. Quality Gate + Median 5 Pembacaan** | Memeriksa `peakToMedian >= 8,0` dan `motionRatio <= 12%`, lalu mengambil median dari 5 estimasi valid terakhir (angka ditahan sementara bila ada gerak besar). | Angka BPM jadi gampang loncat-loncat ketika pengguna bergerak sebentar atau saat sinyal masih didominasi noise. |
+| Grayscale + CLAHE (Metode A) | Meratakan kontras lokal di dalam ROI bahu sebelum mencari titik sudut, supaya titik tetap terbaca walau cahaya berubah atau bajunya gelap. | Saat cahaya redup atau berubah, tepi bahu jadi kurang kontras. `goodFeaturesToTrack` susah menemukan titik dan optical flow sering putus. |
+| Forward-backward check + median `dy` (Metode A) | Titik dilacak maju (`prev` ke `curr`) lalu dilacak balik (`curr` ke `prev`). Titik yang posisi baliknya meleset lebih dari 2,5 px dibuang, lalu diambil median `dy` dari titik yang tersisa. | Titik yang nyasar ke latar belakang atau bayangan ikut dihitung dan membuat lonjakan palsu di sinyal `y(t)`. |
+| Cumulative sum `dy` + redeteksi berkala (Metode A) | Titik dideteksi ulang tiap 30 frame atau saat titik valid tinggal sedikit. Karena `accumY` hanya menjumlahkan `dy` dari titik yang sama di dua frame berurutan, sinyal tetap nyambung saat redeteksi. | Kalau yang dipakai rata-rata posisi `y` absolut, grafik melompat setiap kali titik diganti dan hasil FFT rusak. |
+| Normalisasi lebar bahu EMA (Metode B) | Sinyal dihitung sebagai `(y0 - yMid) / smoothWidth`, dengan lebar bahu dihaluskan EMA (`alpha = 0,05`). Skala sinyal jadi tidak berubah walau jarak ke kamera berubah. | Duduk lebih dekat atau lebih jauh mengubah amplitudo sinyal. Kalau dibagi lebar bahu mentah tiap frame, getaran horizontal landmark malah ikut masuk ke sinyal vertikal. |
+| 1. Time-binning 10 Hz (0,1 s) | Sampel dirata-rata per bin 0,1 detik berdasarkan timestamp asli, bukan nomor frame. Bin yang kosong diisi interpolasi linear. | FPS webcam naik-turun (misalnya 15–30 fps). Kalau filter dan FFT memakai indeks frame, frekuensi napas yang terbaca jadi salah. |
+| 2. Spike clamping berbasis MAD | Lonjakan antar-sampel yang lebih besar dari `4,5 x robustSigma` (`robustSigma = 1,4826 x MAD`) dipangkas. Persentase sampel yang dipangkas dicatat sebagai `motionRatio`. | Gerakan tiba-tiba atau badan goyang menghasilkan puncak besar yang menutupi gelombang napas dan merusak spektrum. |
+| 3. Linear detrend | Membuang kemiringan garis lurus akibat badan pelan-pelan condong atau drift dari cumulative sum Metode A, sebelum masuk filter. | Offset dan kemiringan besar menimbulkan efek tepi saat difilter, dan frekuensi sangat rendah mendominasi spektrum. |
+| 4. Band-pass zero-phase `filtfilt` 0,1–0,7 Hz | Butterworth orde 2 yang dijalankan maju lalu mundur, dengan odd-reflection padding. Pitanya sesuai rentang napas manusia, 6–42 napas/menit. | Drift lambat (< 0,1 Hz) dan getaran cepat (> 0,7 Hz) ikut terbaca dan mengacaukan bpm. Kalau filter hanya dijalankan satu arah, transien awalnya panjang dan posisi puncak ikut bergeser. |
+| 5. Centered moving average 0,5 s | Perataan simetris 5 sampel untuk menghaluskan riak kecil tanpa menggeser posisi puncak. | Riak kecil di puncak napas pelan bisa terbaca sebagai dua puncak yang berdekatan. |
+| 6. FFT (Hann + zero-pad 512 + parabola) + hitung puncak | Jendela Hann mengurangi kebocoran spektrum. Zero-padding 512 dan interpolasi parabola memperhalus pembacaan frekuensi. Hasilnya dicek silang dengan hitung puncak yang berjarak minimal 1,4 s. | Tanpa zero-padding dan interpolasi, resolusi FFT kasar (sekitar 2 bpm per bin). Tanpa jarak minimal antar-puncak, noise cepat ikut terhitung sebagai napas. |
+| 7. Quality gate + median 5 pembacaan | Estimasi hanya dipakai kalau `peakToMedian >= 8,0` dan `motionRatio <= 12%`. Jika hasil FFT dan hitung puncak selisihnya ≤ 3 bpm, yang dipakai rata-rata keduanya. Jika lebih, yang dipakai hasil FFT saja. Angka yang tampil adalah median dari 5 estimasi valid terakhir, dan angka ditahan kalau ada gerak besar. | Angka bpm gampang loncat ketika pengguna bergerak sebentar atau sinyal masih didominasi noise. |
 
 ---
 
 ## 3. Parameter Penting
 
 ### Metode A: `CLASSICAL_CFG` (`js/classical.js`)
+
 | Parameter | Nilai | Alasan |
 |---|---:|---|
-| `maxCorners` / `qualityLevel` / `minDistance` | `80` / `0.03` / `8 px` | Cukup untuk menangkap titik sudut di tepi bahu dan kerah walau baju agak polos. |
-| `lkWinSize` / `lkMaxLevel` | `21` / `3` | Ukuran jendela 21x21 px dengan 3 level piramida stabil untuk gerak bahu pelan sampai cepat. |
-| `fbMaxError` | `2.5 px` | Menyaring titik yang pelacakannya meleset karena bayangan atau perubahan kecil. |
-| `minValidPoints` / `redetectEvery` | `5 titik` / `30 frame` | Tetap bisa jalan pada ROI kecil sambil memperbarui titik berkala tanpa loncatan sinyal. |
-| `claheClip` / `claheTile` | `2.0` / `8` | Membantu menjaga kontras lokal saat pencahayaan berubah tanpa memperkuat noise secara berlebihan. |
+| `maxCorners` / `qualityLevel` / `minDistance` | 80 / 0,03 / 8 px | Cukup untuk menangkap titik sudut di tepi bahu dan kerah walau bajunya agak polos. |
+| `lkWinSize` / `lkMaxLevel` | 21 / 3 | Jendela 21x21 px dengan 3 level piramida cukup stabil untuk gerak bahu pelan sampai cepat. |
+| `fbMaxError` | 2,5 px | Membuang titik yang pelacakannya meleset karena bayangan atau perubahan kecil. |
+| `minValidPoints` / `redetectEvery` | 5 titik / 30 frame | Tetap jalan di ROI kecil, dan titik diperbarui berkala tanpa membuat sinyal melompat. |
+| `claheClip` / `claheTile` | 2,0 / 8 | Menjaga kontras lokal saat cahaya berubah tanpa memperkuat noise berlebihan. |
 
 ### Metode B: `POSE_CFG` (`js/pose.js`)
-| Parameter | Nilai | Alasan |
-|---|---:|---|
-| `leftShoulderIdx` / `rightShoulderIdx` | `11` / `12` | Indeks landmark bahu kiri dan kanan pada MediaPipe Pose Landmarker. |
-| `minVisibility` / `minShoulderWidth` | `0.45` / `0.05` | Mengabaikan frame ketika bahu kurang jelas atau keluar dari frame kamera. |
-| `widthEmaAlpha` | `0.05` | Menghaluskan nilai lebar bahu untuk normalisasi agar tidak ikut bergetar tiap frame. |
 
-### Pipeline Sinyal: `DEFAULT_CFG` (`js/signal.js`)
 | Parameter | Nilai | Alasan |
 |---|---:|---|
-| `fsTarget` / `binSec` | `10 Hz` / `0.1 s` | Sudah jauh di atas batas Nyquist napas (maks 0,7 Hz, Nyquist 1,4 Hz) dan ringan dijalankan. |
-| `spikeSigma` / `maxMotionRatio` | `4.5` / `0.12` | Menahan lonjakan gerak mendadak sekaligus mendeteksi jika >12% sampel terganggu gerak. |
-| `fLow` / `fHigh` / `filterOrder` | `0.1 Hz` / `0.7 Hz` / `2` | Pita napas 6-42 bpm. Dijalankan maju-mundur (`filtfilt`) sehingga redamannya setara orde 4 tanpa geser fase. |
-| `smoothN` | `5` (0,5 dtk) | Menghaluskan riak kecil agar puncak gelombang lebih bersih. |
-| `minWindowSec` / `windowSec` | `15 s` / `30 s` | Estimasi awal sudah bisa keluar pada detik ke-15 dan penuh pada detik ke-30. |
-| `fftSize` / `minPeakDistSec` / `peakToMedianMin` | `512` / `1.4 s` / `8.0` | Resolusi FFT cukup halus, mencegah puncak ganda >42,8 bpm, dan menolak sinyal acak non-periodik. |
+| `leftShoulderIdx` / `rightShoulderIdx` | 11 / 12 | Indeks bahu kiri dan kanan di MediaPipe Pose Landmarker. |
+| `minVisibility` / `minShoulderWidth` | 0,45 / 0,05 | Frame diabaikan kalau bahu kurang jelas atau keluar dari layar. |
+| `widthEmaAlpha` | 0,05 | Lebar bahu untuk normalisasi dihaluskan supaya tidak ikut bergetar tiap frame. |
+
+### Pipeline sinyal: `DEFAULT_CFG` (`js/signal.js`) dan `js/main.js`
+
+| Parameter | Nilai | Alasan |
+|---|---:|---|
+| `fsTarget` / `binSec` | 10 Hz / 0,1 s | Jauh di atas batas Nyquist untuk napas (maks 0,7 Hz, butuh minimal 1,4 Hz) dan tetap ringan. |
+| `spikeSigma` / `maxMotionRatio` | 4,5 / 0,12 | Menahan lonjakan gerak mendadak, dan menandai gerak kalau lebih dari 12% sampel terpangkas. |
+| `fLow` / `fHigh` / `filterOrder` | 0,1 Hz / 0,7 Hz / 2 | Pita napas 6–42 bpm. Karena dijalankan maju-mundur, redamannya setara orde 4 tanpa geser fase. |
+| `smoothN` | 5 (0,5 s) | Menghaluskan riak kecil supaya puncak gelombang lebih bersih. |
+| `minWindowSec` / `windowSec` | 15 s / 30 s | Angka awal keluar di detik ke-15, jendela penuh di detik ke-30. |
+| `fftSize` / `minPeakDistSec` / `peakToMedianMin` | 512 / 1,4 s / 8,0 | FFT lebih halus, puncak ganda di atas ~42,8 bpm dicegah, dan sinyal acak yang tidak periodik ditolak. |
+| `BPM_HISTORY_LEN` / batas selisih FFT–puncak | 5 / 3 bpm | Median 5 pembacaan meredam loncatan, dan hasil hitung puncak hanya ikut dipakai kalau tidak jauh dari FFT. |
 
 ---
 
 ## 4. Bukti Manfaat Preprocessing (Sebelum vs Sesudah)
 
-Untuk melihat efek tiap tahap secara terpisah, dilakukan uji ablasi memakai modul `js/signal.js` dan `js/dsp.js` pada sinyal napas sintetis berskala webcam (amplitudo 1,2 unit, FPS acak 22-30 fps) yang dicampur drift postur (`0,35*t + 3,5*sin(2*pi*0,03t)`), jitter 2,4 Hz, noise acak, dan satu sentakan gerak `+4,5` unit.
+Pengaruh tiap tahap diuji dengan ablasi, memakai modul `js/signal.js` dan `js/dsp.js` yang sama dengan app. Datanya sinyal napas sintetis yang dibuat mirip hasil webcam: amplitudo 1,2 unit, FPS acak 22–30 fps, ditambah drift postur `0,35*t + 3,5*sin(2*pi*0,03t)`, jitter 2,4 Hz, noise acak, dan satu sentakan gerak +4,5 unit. Data sintetis dipakai karena laju napas aslinya diketahui pasti. Bukti dari webcam asli ada di bagian 5 (kolom "Tanpa Filter").
 
 ![Perbandingan sinyal dan spektrum sebelum vs sesudah preprocessing](img/preprocessing_before_after.png)
 
-| Skenario | Tahap Preprocessing | FFT BPM | Peak BPM | Galat FFT (bpm) | Rasio Puncak/Median |
+| Skenario | Tahap preprocessing | FFT bpm | Peak bpm | Galat FFT (bpm) | Rasio puncak/median |
 |---|---|---:|---:|---:|---:|
-| **Pelan (9 bpm)** | Tanpa preprocessing (mentah) | 9,15 | 150,00 | 0,15 | 56,4x |
+| Pelan (9 bpm) | Tanpa preprocessing | 9,15 | 150,00 | 0,15 | 56,4x |
 | | Detrend saja | 9,20 | 13,33 | 0,20 | 56,4x |
-| | Detrend + Band-pass 0,1-0,7 Hz | 9,18 | 9,52 | 0,18 | 54,5x |
-| | **Pipeline penuh (+ Spike Clamp + MA)** | **9,18** | **9,52** | **0,18** | **60,6x** |
-| **Normal (15 bpm)** | Tanpa preprocessing (mentah) | 14,81 | 150,00 | 0,19 | 55,9x |
+| | Detrend + band-pass 0,1–0,7 Hz | 9,18 | 9,52 | 0,18 | 54,5x |
+| | Pipeline penuh (+ spike clamp + MA) | 9,18 | 9,52 | 0,18 | 60,6x |
+| Normal (15 bpm) | Tanpa preprocessing | 14,81 | 150,00 | 0,19 | 55,9x |
 | | Detrend saja | 14,82 | 15,79 | 0,18 | 55,0x |
-| | Detrend + Band-pass 0,1-0,7 Hz | 14,82 | 15,19 | 0,18 | 79,0x |
-| | **Pipeline penuh (+ Spike Clamp + MA)** | **14,81** | **15,19** | **0,19** | **91,3x** |
-| **Cepat (24 bpm)** | Tanpa preprocessing (mentah) | 24,22 | 150,00 | 0,22 | 53,8x |
+| | Detrend + band-pass 0,1–0,7 Hz | 14,82 | 15,19 | 0,18 | 79,0x |
+| | Pipeline penuh (+ spike clamp + MA) | 14,81 | 15,19 | 0,19 | 91,3x |
+| Cepat (24 bpm) | Tanpa preprocessing | 24,22 | 150,00 | 0,22 | 53,8x |
 | | Detrend saja | 24,22 | 24,00 | 0,22 | 53,4x |
-| | Detrend + Band-pass 0,1-0,7 Hz | 24,22 | 24,00 | 0,22 | 65,8x |
-| | **Pipeline penuh (+ Spike Clamp + MA)** | **24,22** | **24,00** | **0,22** | **63,8x** |
+| | Detrend + band-pass 0,1–0,7 Hz | 24,22 | 24,00 | 0,22 | 65,8x |
+| | Pipeline penuh (+ spike clamp + MA) | 24,22 | 24,00 | 0,22 | 63,8x |
 
-Dari hasil di atas:
-1. Tanpa preprocessing, jitter 2,4 Hz membuat hitungan puncak mentah meleset ke `150,00 bpm` dan drift mendominasi bagian frekuensi rendah (< 5 bpm).
-2. Band-pass zero-phase `filtfilt` (`0,1-0,7 Hz`) membersihkan drift dan jitter sekaligus menjaga posisi puncak tetap sejajar tanpa perlu membuang warmup panjang.
-3. Tambahan spike clamping berbasis MAD menaikkan rasio puncak terhadap median pada kondisi normal yang kena sentakan gerak dari `79,0x` menjadi `91,3x` (jauh di atas mentah `55,9x`).
+Yang bisa dilihat dari tabel:
+
+1. Tanpa preprocessing, hitung puncak meleset jauh ke 150 bpm karena jitter 2,4 Hz terbaca sebagai napas. Di spektrum, drift juga mendominasi bagian di bawah 5 bpm.
+2. FFT mentah ternyata sudah dekat dengan nilai asli. Ini karena pencarian puncak FFT memang dibatasi ke pita 0,1–0,7 Hz, jadi drift dan jitter di luar pita tidak ikut dipilih. Manfaat preprocessing paling terasa di hitung puncak dan di kebersihan bentuk sinyal.
+3. Band-pass `filtfilt` membuang drift dan jitter sekaligus tanpa menggeser posisi puncak. Hitung puncak pun langsung turun dari 150 bpm ke sekitar nilai asli.
+4. Spike clamping menaikkan rasio puncak/median pada skenario normal yang ada sentakan gerak, dari 79,0x menjadi 91,3x. Pada skenario pelan dan cepat efeknya kecil, bahkan di skenario cepat sedikit turun (65,8x ke 63,8x).
 
 ---
 
-## 5. Hasil Uji Mandiri (Webcam Live 1 Menit)
+## 5. Hasil Uji Mandiri (Webcam Live, 1 Menit)
 
-Pengujian langsung dilakukan memakai webcam laptop dalam posisi duduk tegak sekitar 60-90 cm. Napas diatur mengikuti **Pemandu Napas** (`10 / 15 / 24 bpm`) sambil tetap dihitung manual selama **60 detik penuh** (1 tarik napas + 1 hembusan dihitung 1). Nilai yang dicatat diambil setelah status menjadi hijau (**Stabil**, jendela penuh 30 detik).
+Uji dilakukan dengan webcam laptop, posisi duduk tegak sekitar 60–90 cm dari kamera. Saya bernapas mengikuti Pemandu Napas (10 / 15 / 24 bpm) sambil menghitung napas sendiri selama 60 detik (satu tarik + satu hembus dihitung 1). Angka app dicatat setelah status berubah hijau (Stabil, jendela 30 detik penuh).
 
-| Kondisi Uji | Metode | Hitung Manual (1 menit) | Estimasi App (BPM) | Tanpa Filter (BPM) | Galat Absolut (bpm) | Catatan |
+| Kondisi | Metode | Hitung manual (1 menit) | Estimasi app (bpm) | Tanpa filter (bpm) | Galat absolut (bpm) | Catatan |
 |---|---|---:|---:|---:|---:|---|
-| Napas pelan (~10 bpm) | Metode A (Klasik / LK) | 11 | 10,2 | 10,2 | 0,8 | FFT 10,2, Peak 10,2 (mentah 14,6), SNR 249,0x, 26 FPS |
-| Napas pelan (~10 bpm) | Metode B (Pose / MediaPipe) | 11 | 9,8 | 9,8 | 1,2 | FFT 9,7, Peak mentah 21,4, SNR 23,1x, 18 FPS |
-| Napas normal (~15 bpm) | Metode A (Klasik / LK) | 16 | 15,1 | 15,2 | 0,9 | FFT 15,2, Peak 15,4, SNR 694,2x, 25 FPS |
-| Napas normal (~15 bpm) | Metode B (Pose / MediaPipe) | 16 | 15,4 | 14,6 | 0,6 | FFT 14,6, Peak 16,2 (mentah 22,2), SNR 28,1x, 22 FPS |
-| Napas cepat (~24 bpm) | Metode A (Klasik / LK) | 24 | 23,8 | 23,8 | 0,2 | FFT 23,8, Peak 24,0 (mentah 22,2), SNR 13,2x, 28 FPS |
-| Napas cepat (~24 bpm) | Metode B (Pose / MediaPipe) | 22 | 18,3 | 19,0 | 3,7 | FFT 18,7, Peak 22,2 (mentah 28,6), SNR 19,2x, 21 FPS |
+| Pelan (~10 bpm) | A (Klasik / LK) | 11 | 10,2 | 10,2 | 0,8 | FFT 10,2, peak 10,2 (mentah 14,6), SNR 249,0x, 26 FPS |
+| Pelan (~10 bpm) | B (Pose / MediaPipe) | 11 | 9,8 | 9,8 | 1,2 | FFT 9,7, peak mentah 21,4, SNR 23,1x, 18 FPS |
+| Normal (~15 bpm) | A (Klasik / LK) | 16 | 15,1 | 15,2 | 0,9 | FFT 15,2, peak 15,4, SNR 694,2x, 25 FPS |
+| Normal (~15 bpm) | B (Pose / MediaPipe) | 16 | 15,4 | 14,6 | 0,6 | FFT 14,6, peak 16,2 (mentah 22,2), SNR 28,1x, 22 FPS |
+| Cepat (~24 bpm) | A (Klasik / LK) | 24 | 23,8 | 23,8 | 0,2 | FFT 23,8, peak 24,0 (mentah 22,2), SNR 13,2x, 28 FPS |
+| Cepat (~24 bpm) | B (Pose / MediaPipe) | 22 | 18,3 | 19,0 | 3,7 | FFT 18,7, peak 22,2 (mentah 28,6), SNR 19,2x, 21 FPS |
 
-**Rata-rata galat (MAE):**
-- **Metode A (Klasik / LK)**: **`0,63 bpm`** (galat di rentang `0,2-0,9 bpm`).
-- **Metode B (Pose / MediaPipe)**: **`1,83 bpm`** (galat `0,6-1,2 bpm` saat pelan dan normal, lalu naik menjadi `3,7 bpm` saat napas cepat).
+SNR di tabel adalah rasio daya puncak terhadap median daya di pita napas (`peakToMedian`), bukan SNR dalam arti dB.
 
-### Tangkapan Layar Uji Langsung
+Rata-rata galat absolut (MAE):
 
-#### Metode A (Klasik / LK Optical Flow), Napas Normal (`15,1 bpm`, `SNR 694,2x`)
+- Metode A: 0,63 bpm (galat 0,2–0,9 bpm).
+- Metode B: 1,83 bpm (galat 0,6–1,2 bpm untuk napas pelan dan normal, lalu 3,7 bpm untuk napas cepat).
+
+### Tangkapan layar
+
+Metode A, napas normal (15,1 bpm, SNR 694,2x):
+
 ![Tangkapan layar Metode A LK Optical Flow napas normal](img/metode_a_normal.png)
 
-#### Metode B (Pose / MediaPipe `#11` dan `#12`), Napas Normal (`15,4 bpm` vs Mentah `14,6 bpm`, Peak Mentah `22,2`)
+Metode B, napas normal (15,4 bpm, mentah 14,6 bpm, peak mentah 22,2):
+
 ![Tangkapan layar Metode B MediaPipe Pose napas normal](img/metode_b_normal.png)
 
-#### Metode A (Klasik / LK Optical Flow), Napas Cepat (`23,8 bpm` vs Manual `24`, Galat `0,2 bpm`)
+Metode A, napas cepat (23,8 bpm, manual 24, galat 0,2 bpm):
+
 ![Tangkapan layar Metode A LK Optical Flow napas cepat](img/metode_a_cepat.png)
 
-### Analisis Hasil Uji
+### Analisis
 
-1. **Performa Metode A di ketiga kecepatan**: Ketika kotak ROI dipasang pas di area bahu dan tepi baju cukup kontras, titik-titik optical flow mampu mengikuti gerak naik-turun bahu dengan sangat halus. Terlihat dari nilai SNR yang tinggi (`249,0x` saat pelan, `694,2x` saat normal) dan galat yang kecil saat napas cepat (`23,8` dibanding manual `24`, selisih `0,2 bpm`). Selisih tipis `0,8-0,9 bpm` pada uji pelan (`11` vs `10,2`) dan normal (`16` vs `15,1`) wajar terjadi karena hitungan manual 1 menit menangkap napas awal dan akhir di batas 60 detik, sedangkan aplikasi membaca jendela 30 detik terakhir yang dekat dengan tempo pemandu (`10` dan `15 bpm`).
-2. **Performa Metode B pada napas normal vs cepat**: Pada napas normal, Metode B menghasilkan galat kecil (`15,4` dibanding manual `16`, galat `0,6 bpm`). Namun saat napas cepat yang gerakannya lebih pendek (`22 bpm`), posisi landmark dari model *lite* lebih bergetar tiap frame (terlihat dari garis putus-putus oranye yang cukup bergerigi), sehingga puncak FFT bergeser lebih rendah ke `18,3-18,7 bpm`. Menariknya, pembacaan `Peak` setelah filter sebenarnya sudah dekat dengan manual (`22,2 bpm`), sementara `Peak mentah` meleset ke `28,6 bpm`.
-3. **Dampak preprocessing di uji webcam langsung**: Selain memperhalus bentuk kurva (dari oranye mentah ke biru cyan), preprocessing memperbaiki estimasi Metode B Normal dari `14,6 bpm` menjadi `15,4 bpm` dan menekan kesalahan hitung puncak mentah di hampir semua skenario (Metode A Pelan dari `14,6` ke `10,2`, Metode B Normal dari `22,2` ke `16,2`, Metode B Cepat dari `28,6` ke `22,2`).
+1. **Metode A** stabil di ketiga kecepatan, asalkan ROI pas di bahu dan tepi bajunya cukup kontras. Titik optical flow mengikuti gerak bahu dengan halus. Ini terlihat dari SNR yang tinggi (249,0x saat pelan, 694,2x saat normal) dan galat 0,2 bpm saat napas cepat. Selisih 0,8–0,9 bpm saat pelan dan normal kemungkinan karena cara menghitungnya berbeda. Hitungan manual mencakup 60 detik penuh, termasuk napas yang terpotong di awal dan akhir. App hanya membaca 30 detik terakhir, yang temponya mengikuti pemandu (10 dan 15 bpm).
+2. **Metode B** cukup akurat untuk napas normal (galat 0,6 bpm), tetapi meleset saat napas cepat. Gerak bahu saat napas cepat lebih kecil, sedangkan posisi landmark dari model *lite* bergetar tiap frame (garis oranye di grafik terlihat bergerigi). Akibatnya puncak FFT turun ke 18,7 bpm. Hitung puncak setelah filter sebenarnya sudah dekat dengan hitungan manual (22,2 bpm). Namun selisihnya dengan FFT lebih dari 3 bpm, jadi app hanya memakai nilai FFT dan angka akhirnya 18,3 bpm.
+3. **Preprocessing** di uji live paling terlihat pada hitung puncak. Tanpa filter, hitung puncak sering meleset: Metode A pelan 14,6 menjadi 10,2, Metode B normal 22,2 menjadi 16,2, dan Metode B cepat 28,6 menjadi 22,2. Untuk FFT, perbaikannya kecil. Contoh paling jelas ada di Metode B normal, dari 14,6 menjadi 15,4 bpm (manual 16).
 
 ---
 
 ## 6. Perbandingan Metode dan Kesimpulan
 
-| Aspek | Metode A (Klasik / LK Optical Flow) | Metode B (Pose / MediaPipe `#11` dan `#12`) |
+| Aspek | Metode A (Klasik / LK optical flow) | Metode B (Pose / MediaPipe #11 dan #12) |
 |---|---|---|
-| **Akurasi Uji Mandiri (MAE)** | Lebih akurat (**`0,63 bpm`**) dan konsisten dari pelan sampai cepat. | Akurat di pelan-normal (`0,6-1,2 bpm`), tetapi galat membesar saat napas cepat (`MAE 1,83 bpm`). |
-| **Kualitas Sinyal (SNR)** | Tinggi (`13,2x-694,2x`) dengan kurva yang lebih halus. | Lebih rendah (`19,2x-28,1x`) karena ada getaran kecil antar-frame dari model *lite*. |
-| **Kecepatan (FPS)** | Lebih ringan (**25-28 FPS**) karena hanya menghitung di dalam kotak ROI. | Sedikit lebih berat (**18-22 FPS**) karena inferensi model pose setiap frame. |
-| **Kepraktisan Pemakaian** | Perlu menempatkan ROI di tepi bahu yang cukup kontras agar titik sudut muncul. | Lebih praktis karena bahu `#11` dan `#12` langsung terdeteksi otomatis, tetap jalan di baju polos. |
-| **Ketahanan terhadap Pergeseran** | `cumsum(delta-y)` bisa membawa drift jika badan bergeser atau ada latar bergerak di ROI. | Menggunakan posisi absolut yang dinormalisasi lebar bahu EMA, lebih tahan perubahan jarak kamera. |
+| Akurasi uji mandiri (MAE) | 0,63 bpm, konsisten dari pelan sampai cepat. | 1,83 bpm. Bagus di pelan dan normal, tetapi galat naik saat napas cepat. |
+| Kualitas sinyal (SNR) | 13,2x–694,2x, kurva lebih halus. | 19,2x–28,1x, ada getaran kecil antar-frame dari model *lite*. |
+| Kecepatan | 25–28 FPS, karena hanya menghitung di dalam ROI. | 18–22 FPS, karena ada inferensi model pose tiap frame. |
+| Kemudahan pakai | ROI harus diletakkan di tepi bahu yang cukup kontras. | Lebih praktis, bahu langsung terdeteksi dan tetap jalan di baju polos. |
+| Ketahanan terhadap gerak | `cumsum(dy)` bisa membawa drift kalau badan bergeser. ROI juga tidak ikut berpindah kalau posisi duduk berubah. | Memakai posisi absolut yang dinormalisasi lebar bahu, jadi lebih tahan terhadap perubahan posisi dan jarak. |
 
-**Kesimpulan:**
-- Dari data uji 1 menit, **Metode A (Lucas-Kanade Optical Flow + CLAHE + Forward-Backward check)** memberikan hasil terbaik secara akurasi (**MAE `0,63 bpm`**), SNR tertinggi (`694,2x`), dan FPS paling tinggi (`25-28 FPS`) selama posisi duduk tenang dan ROI berada tepat di bahu.
-- **Metode B (MediaPipe Pose)** tetap unggul dari sisi kemudahan pakai karena tidak perlu mengatur ROI manual dan sudah cukup akurat pada ritme napas normal (`galat 0,6 bpm`).
-- Tahapan preprocessing **Time-Binning 10 Hz, Spike Clamping MAD, Linear Detrend, Zero-Phase Band-pass `0,1-0,7 Hz`, Centered Moving Average `0,5 s`, serta Quality Gate dan Median 5x** terbukti membantu meredam getaran sinyal mentah (terutama pada Metode B) dan mencegah kesalahan pembacaan puncak napas.
+Kesimpulan:
+
+- Dari uji 1 menit, Metode A (LK optical flow + CLAHE + forward-backward check) paling akurat dengan MAE 0,63 bpm. SNR dan FPS-nya juga paling tinggi. Syaratnya, pengguna duduk tenang dan ROI tepat di bahu.
+- Metode B lebih mudah dipakai karena tidak perlu mengatur ROI, dan cukup akurat untuk napas normal (galat 0,6 bpm). Kalau pengguna banyak berpindah posisi, Metode B lebih aman dipakai.
+- Tahap preprocessing yang paling berpengaruh adalah band-pass zero-phase 0,1–0,7 Hz. Tahap inilah yang membuat hitung puncak berhenti meleset dan bentuk sinyal jadi bersih. Time-binning 10 Hz wajib ada supaya frekuensi terbaca benar walau FPS tidak tetap. Spike clamping, quality gate, dan median 5 pembacaan tidak banyak mengubah angka, tetapi menjaga angka tetap stabil saat ada gerakan.
 
 ---
 
 ## 7. Keterbatasan dan Privasi
 
-- **Privasi**: Seluruh pemrosesan OpenCV.js dan MediaPipe berjalan 100% lokal di browser. Video dari webcam tidak disimpan ataupun dikirim ke server mana pun. Tombol unduh PNG/CSV hanya menyimpan gambar grafik dan angka sinyal secara lokal jika diklik pengguna.
-- **Keterbatasan**:
-  1. Gerakan tubuh yang besar dan berulang (seperti berbicara aktif, menoleh terus, atau menggerakkan tangan di depan bahu) akan menaikkan `motionRatio`, sehingga angka BPM ditahan sementara sampai kembali tenang.
-  2. Pada Metode A, baju yang benar-benar polos tanpa kontras tepi di dalam kotak ROI membuat titik sudut lebih sulit dideteksi.
-  3. Estimasi awal tetap butuh minimal **15 detik** pertama agar cukup menangkap beberapa siklus napas.
+Privasi: semua pemrosesan (OpenCV.js dan MediaPipe) berjalan di browser pengguna. Video webcam tidak disimpan dan tidak dikirim ke server. Tombol Unduh PNG/CSV hanya menyimpan grafik dan angka sinyal ke komputer pengguna, dan hanya kalau tombolnya diklik.
+
+Keterbatasan:
+
+1. Gerakan besar yang berulang, misalnya berbicara, menoleh, atau tangan lewat di depan bahu, menaikkan `motionRatio`. Selama itu angka bpm ditahan sampai pengguna tenang lagi.
+2. Di Metode A, ROI tidak mengikuti badan. Kalau posisi duduk bergeser, ROI harus dipasang ulang. Baju yang benar-benar polos di dalam ROI juga membuat titik sudut sulit ditemukan.
+3. Di Metode B, model *lite* cukup bergetar sehingga napas cepat dengan gerak bahu kecil cenderung terbaca lebih rendah.
+4. Angka pertama baru keluar setelah 15 detik, dan baru stabil setelah 30 detik.
+5. Uji mandiri hanya dilakukan oleh satu orang, dengan satu webcam dan satu kondisi cahaya. Hasilnya bisa berbeda untuk orang, kamera, atau pencahayaan lain.
 
 ---
 
-## 8. Cara Menjalankan Lokal
+## 8. Cara Menjalankan di Lokal
+
+Kamera hanya bisa diakses lewat HTTPS atau `localhost`, jadi file `index.html` tidak bisa dibuka langsung dengan dobel klik. Jalankan server lokal:
 
 ```bash
 cd 03_respiratory_tracking
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Lalu buka `http://127.0.0.1:8000/` di Chrome atau Edge.
+Lalu buka `http://127.0.0.1:8000/` di Chrome atau Edge. Semua library (OpenCV.js, MediaPipe, dan model pose) sudah ada di folder `vendor/`, jadi tidak perlu instal apa pun.
 
 ---
 
 ## 9. Penggunaan AI
 
-- **Dikerjakan sendiri**: Perancangan alur pipeline (pilihan pelacakan bahu Metode A vs B, urutan preprocessing dari time-binning hingga filter band-pass dan estimasi FFT/peak, penentuan parameter), pengambilan data uji mandiri 1 menit, serta analisis perbandingan hasil.
-- **Dibantu AI**: Pembuatan tampilan web dan tata letak UI/CSS, integrasi kamera dan library browser (OpenCV.js dan MediaPipe Pose), penggambaran grafik real-time pada canvas, serta proses debugging selama pengembangan.
+- Saya kerjakan sendiri: rancangan pipeline (pemilihan metode A dan B, titik/ROI yang dilacak, urutan preprocessing dari time-binning sampai band-pass, cara estimasi FFT dan hitung puncak, serta pemilihan parameter), pengambilan data uji mandiri, dan analisis hasil.
+- Dibantu AI: tampilan web dan CSS, integrasi kamera dengan OpenCV.js dan MediaPipe, gambar grafik real-time di canvas, debugging, dan perapian bahasa README ini.

@@ -54,3 +54,7 @@ jupyter lab
 
 Setelah itu buka `02_audio_noise_statis/tugas_audio_noise_statis.ipynb` dan jalankan
 seluruh sel dari awal (*Run All*).
+
+Tugas 3 tidak butuh instalasi Python karena berjalan di browser. Versi online-nya bisa dibuka di
+https://sigitkurnia05.github.io/stm-if25-40305-123140033/03_respiratory_tracking/, dan cara
+menjalankannya di lokal ada di [`03_respiratory_tracking/README.md`](03_respiratory_tracking/README.md).
